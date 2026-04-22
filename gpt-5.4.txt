@@ -1,0 +1,939 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `ef05a89f-fd0d-46f9-a196-21190b210fc6`  
+> - **Started:** 4/22/2026, 5:22:54 AM  
+> - **Duration:** 53s  
+> - **Exported:** 4/22/2026, 5:23:47 AM  
+
+---
+
+<sub>⏱️ 1s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_0924a568.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 6s</sub>
+
+### 💬 Copilot
+
+I’m pulling in the task brief first, then I’ll inspect the relevant code paths and make the requested change end-to-end.
+
+---
+
+<sub>⏱️ 6s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_0924a568.txt.**
+
+/tmp/prompt_0924a568.txt
+
+<details>
+<summary>61 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: pallets/flask
+7. - Local repo: /tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo  (read & edit files here)
+8. - Docker container: bugbash-b618eece  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. ### JSON responses are unexpectedly pretty-printed in production
+12. 
+13. After upgrading Flask to the latest version, all of our API endpoints have started returning indented/pretty-printed JSON instead of the compact format we've been relying on.
+14. 
+15. We have a REST API that returns JSON from various endpoints. Up until now, the responses came back as compact single-line JSON (no extra whitespace), which is what we expect in production. After the upgrade, every JSON response from our app is coming back with indentation and newlines, like it's in debug mode — but we're definitely not running in debug mode.
+16. 
+17. This is causing problems for us in a couple of ways:
+18. 
+19. 1. Our response payload sizes have increased noticeably because of all the extra whitespace characters. For high-traffic endpoints this adds up.
+20. 2. Some of our integration tests that compare raw response bodies are now failing because the formatting changed.
+21. 3. A downstream service that does byte-level comparison of cached responses thinks everything has changed and is busting its cache constantly.
+22. 
+23. We haven't changed any configuration on our end — same app setup, same deployment, just bumped the Flask version. We're running with `debug=False` and haven't set any special JSON-related config options.
+24. 
+25. I initially thought maybe something changed in our WSGI server or a middleware was injecting something, but I stripped everything down to a minimal Flask app and it still happens. Even a simple route that returns a dict gets the indented treatment.
+26. 
+27. Could this be related to some new default that changed? Or maybe a dependency update (Werkzeug?) changed how content types or response encoding works? I'm a bit lost on what could have caused this since we didn't change anything on our side.
+28. 
+29. Environment:
+30. - Python 3.12
+31. - Flask (latest from main)
+32. - Ubuntu 22.04
+33. - Gunicorn 21.2.0
+34. 
+35. ## Setup (if needed)
+36. ```bash
+37. docker exec bugbash-b618eece bash -c "cd /repo && pip install -e '.[dev]'"
+38. ```
+39. 
+40. ## Testing
+41. Files are bind-mounted — edits in /tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo are immediately visible
+42. in the container. No sync step is needed.
+43. ```bash
+44. docker exec bugbash-b618eece bash -c "cd /repo && python3 -m pytest tests/test_basic.py::test_make_response_with_response_instance -xvs"
+45. ```
+46. 
+47. ## Workflow
+48. 1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo.
+49.    Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+50. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+51. 3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo.
+52. 4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+53.    docker exec bugbash-b618eece bash -c "cd /repo && python3 -m pytest tests/test_basic.py::test_make_response_with_response_instance -xvs"
+54. 5. **Iterate** until all tests pass.
+55. 6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo && git diff` to output the final patch.
+56. 
+57. IMPORTANT:
+58. - Only modify files necessary to fix the bug.
+59. - Do NOT refactor or change unrelated code.
+60. - Ensure ALL existing tests still pass.
+61.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 12s</sub>
+
+### 💬 Copilot
+
+I’ve got the issue brief. Next I’m tracing Flask’s JSON serialization path to find where the default compact vs. pretty behavior changed.
+
+---
+
+<sub>⏱️ 12s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "compact|indent|pretty|sort_keys|jsonify|JSONProvider|dumps\\(",
+  "path": "/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src",
+  "output_mode": "content",
+  "glob": "**/*.py",
+  "-n": true,
+  "head_limit": 200
+}
+```
+
+</details>
+
+<details>
+<summary>51 lines</summary>
+
+```
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/__init__.py:13:def dumps(obj: t.Any, **kwargs: t.Any) -> str:
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/__init__.py:17:    :meth:`app.json.dumps() <flask.json.provider.JSONProvider.dumps>`
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/__init__.py:41:        return current_app.json.dumps(obj, **kwargs)
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/__init__.py:44:    return _json.dumps(obj, **kwargs)
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/__init__.py:51:    :meth:`app.json.dump() <flask.json.provider.JSONProvider.dump>`
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/__init__.py:81:    :meth:`app.json.loads() <flask.json.provider.JSONProvider.loads>`
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/__init__.py:112:    :meth:`app.json.load() <flask.json.provider.JSONProvider.load>`
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/__init__.py:138:def jsonify(*args: t.Any, **kwargs: t.Any) -> Response:
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/__init__.py:145:    :meth:`app.json.response() <flask.json.provider.JSONProvider.response>`.
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/__init__.py:147:    In debug mode, the output is formatted with indentation to make it
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/tag.py:5:A compact representation for lossless serialization of non-standard JSON
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/tag.py:220:    """Serializer that uses a tag system to compactly represent objects that
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/tag.py:321:    def dumps(self, value: t.Any) -> str:
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/tag.py:322:        """Tag the value and dump it to a compact JSON string."""
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/tag.py:323:        return dumps(self.tag(value), separators=(",", ":"))
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py:19:class JSONProvider:
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py:41:    def dumps(self, obj: t.Any, **kwargs: t.Any) -> str:
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py:57:        fp.write(self.dumps(obj, **kwargs))
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py:94:        The :func:`~flask.json.jsonify` function calls this method for
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py:105:        return self._app.response_class(self.dumps(obj), mimetype="application/json")
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py:124:class DefaultJSONProvider(JSONProvider):
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py:150:    sort_keys = True
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py:157:    compact: bool | None = None
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py:159:    output will not add indentation, newlines, or spaces. If ``False``,
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py:160:    or ``None`` in debug mode, it will use a non-compact representation.
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py:166:    def dumps(self, obj: t.Any, **kwargs: t.Any) -> str:
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py:171:        :attr:`ensure_ascii`, and :attr:`sort_keys` attributes.
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py:178:        kwargs.setdefault("sort_keys", self.sort_keys)
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py:179:        return json.dumps(obj, **kwargs)
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py:195:        If :attr:`compact` is ``False`` or debug mode is enabled, the
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py:198:        A ``_compact`` keyword argument can be passed to override the
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py:199:        instance :attr:`compact` setting for a single response. This
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py:210:        compact_override = kwargs.pop("_compact", None)
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py:214:        compact = compact_override if compact_override is not None else self.compact
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py:216:        if (compact is None and self._app.debug) or not compact:
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py:217:            dump_args.setdefault("indent", 2)
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py:222:            f"{self.dumps(obj, **dump_args)}\n", mimetype=self.mimetype
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/app.py:1241:                A dictionary that will be jsonify'd before being returned.
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/app.py:1244:                A list that will be jsonify'd before being returned.
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/__init__.py:23:from .json import jsonify as jsonify
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/testing.py:88:    def json_dumps(self, obj: t.Any, **kwargs: t.Any) -> str:
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/testing.py:94:        return self.app.json.dumps(obj, **kwargs)
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/sessions.py:297:    #: A python serializer for the payload.  The default is a compact
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/sessions.py:373:        val = self.get_signing_serializer(app).dumps(dict(session))  # type: ignore[union-attr]
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/sansio/app.py:26:from ..json.provider import DefaultJSONProvider
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/sansio/app.py:27:from ..json.provider import JSONProvider
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/sansio/app.py:227:    json_provider_class: type[JSONProvider] = DefaultJSONProvider
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/sansio/app.py:228:    """A subclass of :class:`~flask.json.provider.JSONProvider`. An
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/sansio/app.py:232:    The default, :class:`~flask.json.provider.DefaultJSONProvider`, uses
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/sansio/app.py:326:        self.json: JSONProvider = self.json_provider_class(self)
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/sansio/app.py:335:        The default, :class:`~flask.json.provider.DefaultJSONProvider`,
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 12s</sub>
+
+### ✅ `glob`
+
+**/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo**
+
+"src/**/*.py" in /tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo
+
+<details>
+<summary>24 matches</summary>
+
+```
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/logging.py
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/typing.py
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/blueprints.py
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/globals.py
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/debughelpers.py
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/wrappers.py
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/sessions.py
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/templating.py
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/ctx.py
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/helpers.py
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/config.py
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/signals.py
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/__main__.py
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/__init__.py
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/cli.py
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/testing.py
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/views.py
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/app.py
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/__init__.py
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/tag.py
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/sansio/app.py
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/sansio/scaffold.py
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/sansio/blueprints.py
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 18s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py.**
+
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py (lines 124-240)
+
+<details>
+<summary>101 lines</summary>
+
+```
+124. class DefaultJSONProvider(JSONProvider):
+125.     """Provide JSON operations using Python's built-in :mod:`json`
+126.     library. Serializes the following additional data types:
+127. 
+128.     -   :class:`datetime.datetime` and :class:`datetime.date` are
+129.         serialized to :rfc:`822` strings. This is the same as the HTTP
+130.         date format.
+131.     -   :class:`uuid.UUID` is serialized to a string.
+132.     -   :class:`dataclasses.dataclass` is passed to
+133.         :func:`dataclasses.asdict`.
+134.     -   :class:`~markupsafe.Markup` (or any object with a ``__html__``
+135.         method) will call the ``__html__`` method to get a string.
+136.     """
+137. 
+138.     default: t.Callable[[t.Any], t.Any] = staticmethod(_default)
+139.     """Apply this function to any object that :meth:`json.dumps` does
+140.     not know how to serialize. It should return a valid JSON type or
+141.     raise a ``TypeError``.
+142.     """
+143. 
+144.     ensure_ascii = True
+145.     """Replace non-ASCII characters with escape sequences. This may be
+146.     more compatible with some clients, but can be disabled for better
+147.     performance and size.
+148.     """
+149. 
+150.     sort_keys = True
+151.     """Sort the keys in any serialized dicts. This may be useful for
+152.     some caching situations, but can be disabled for better performance.
+153.     When enabled, keys must all be strings, they are not converted
+154.     before sorting.
+155.     """
+156. 
+157.     compact: bool | None = None
+158.     """If ``True``, or ``None`` out of debug mode, the :meth:`response`
+159.     output will not add indentation, newlines, or spaces. If ``False``,
+160.     or ``None`` in debug mode, it will use a non-compact representation.
+161.     """
+162. 
+163.     mimetype = "application/json"
+164.     """The mimetype set in :meth:`response`."""
+165. 
+166.     def dumps(self, obj: t.Any, **kwargs: t.Any) -> str:
+167.         """Serialize data as JSON to a string.
+168. 
+169.         Keyword arguments are passed to :func:`json.dumps`. Sets some
+170.         parameter defaults from the :attr:`default`,
+171.         :attr:`ensure_ascii`, and :attr:`sort_keys` attributes.
+172. 
+173.         :param obj: The data to serialize.
+174.         :param kwargs: Passed to :func:`json.dumps`.
+175.         """
+176.         kwargs.setdefault("default", self.default)
+177.         kwargs.setdefault("ensure_ascii", self.ensure_ascii)
+178.         kwargs.setdefault("sort_keys", self.sort_keys)
+179.         return json.dumps(obj, **kwargs)
+180. 
+181.     def loads(self, s: str | bytes, **kwargs: t.Any) -> t.Any:
+182.         """Deserialize data as JSON from a string or bytes.
+183. 
+184.         :param s: Text or UTF-8 bytes.
+185.         :param kwargs: Passed to :func:`json.loads`.
+186.         """
+187.         return json.loads(s, **kwargs)
+188. 
+189.     def response(self, *args: t.Any, **kwargs: t.Any) -> Response:
+190.         """Serialize the given arguments as JSON, and return a
+191.         :class:`~flask.Response` object with it. The response mimetype
+192.         will be "application/json" and can be changed with
+193.         :attr:`mimetype`.
+194. 
+195.         If :attr:`compact` is ``False`` or debug mode is enabled, the
+196.         output will be formatted to be easier to read.
+197. 
+198.         A ``_compact`` keyword argument can be passed to override the
+199.         instance :attr:`compact` setting for a single response. This
+200.         allows individual views to control output formatting without
+201.         changing the application-wide setting.
+202. 
+203.         Either positional or keyword arguments can be given, not both.
+204.         If no arguments are given, ``None`` is serialized.
+205. 
+206.         :param args: A single value to serialize, or multiple values to
+207.             treat as a list to serialize.
+208.         :param kwargs: Treat as a dict to serialize.
+209.         """
+210.         compact_override = kwargs.pop("_compact", None)
+211.         obj = self._prepare_response_obj(args, kwargs)
+212.         dump_args: dict[str, t.Any] = {}
+213. 
+214.         compact = compact_override if compact_override is not None else self.compact
+215. 
+216.         if (compact is None and self._app.debug) or not compact:
+217.             dump_args.setdefault("indent", 2)
+218.         else:
+219.             dump_args.setdefault("separators", (",", ":"))
+220. 
+221.         return self._app.response_class(
+222.             f"{self.dumps(obj, **dump_args)}\n", mimetype=self.mimetype
+223.         )
+224.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 18s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/__init__.py.**
+
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/__init__.py (lines 138-180)
+
+<details>
+<summary>34 lines</summary>
+
+```
+138. def jsonify(*args: t.Any, **kwargs: t.Any) -> Response:
+139.     """Serialize the given arguments as JSON, and return a
+140.     :class:`~flask.Response` object with the ``application/json``
+141.     mimetype. A dict or list returned from a view will be converted to a
+142.     JSON response automatically without needing to call this.
+143. 
+144.     This requires an active app context, and calls
+145.     :meth:`app.json.response() <flask.json.provider.JSONProvider.response>`.
+146. 
+147.     In debug mode, the output is formatted with indentation to make it
+148.     easier to read. This may also be controlled by the provider.
+149. 
+150.     Either positional or keyword arguments can be given, not both.
+151.     If no arguments are given, ``None`` is serialized.
+152. 
+153.     :param args: A single value to serialize, or multiple values to
+154.         treat as a list to serialize.
+155.     :param kwargs: Treat as a dict to serialize.
+156. 
+157.     .. versionchanged:: 2.2
+158.         Calls ``current_app.json.response``, allowing an app to override
+159.         the behavior.
+160. 
+161.     .. versionchanged:: 2.0.2
+162.         :class:`decimal.Decimal` is supported by converting to a string.
+163. 
+164.     .. versionchanged:: 0.11
+165.         Added support for serializing top-level arrays. This was a
+166.         security risk in ancient browsers. See :ref:`security-json`.
+167. 
+168.     .. versionadded:: 0.2
+169.     """
+170.     return current_app.json.response(*args, **kwargs)  # type: ignore[return-value]
+171.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 18s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/app.py.**
+
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/app.py (lines 1220-1275)
+
+<details>
+<summary>56 lines</summary>
+
+```
+1220.             rv = f"{rv}#{_anchor}"
+1221. 
+1222.         return rv
+1223. 
+1224.     def make_response(self, rv: ft.ResponseReturnValue) -> Response:
+1225.         """Convert the return value from a view function to an instance of
+1226.         :attr:`response_class`.
+1227. 
+1228.         :param rv: the return value from the view function. The view function
+1229.             must return a response. Returning ``None``, or the view ending
+1230.             without returning, is not allowed. The following types are allowed
+1231.             for ``view_rv``:
+1232. 
+1233.             ``str``
+1234.                 A response object is created with the string encoded to UTF-8
+1235.                 as the body.
+1236. 
+1237.             ``bytes``
+1238.                 A response object is created with the bytes as the body.
+1239. 
+1240.             ``dict``
+1241.                 A dictionary that will be jsonify'd before being returned.
+1242. 
+1243.             ``list``
+1244.                 A list that will be jsonify'd before being returned.
+1245. 
+1246.             ``generator`` or ``iterator``
+1247.                 A generator that returns ``str`` or ``bytes`` to be
+1248.                 streamed as the response.
+1249. 
+1250.             ``tuple``
+1251.                 Either ``(body, status, headers)``, ``(body, status)``, or
+1252.                 ``(body, headers)``, where ``body`` is any of the other types
+1253.                 allowed here, ``status`` is a string or an integer, and
+1254.                 ``headers`` is a dictionary or a list of ``(key, value)``
+1255.                 tuples. If ``body`` is a :attr:`response_class` instance,
+1256.                 ``status`` overwrites the exiting value and ``headers`` are
+1257.                 extended.
+1258. 
+1259.             :attr:`response_class`
+1260.                 The object is returned unchanged.
+1261. 
+1262.             other :class:`~werkzeug.wrappers.Response` class
+1263.                 The object is coerced to :attr:`response_class`.
+1264. 
+1265.             :func:`callable`
+1266.                 The function is called as a WSGI application. The result is
+1267.                 used to create a response object.
+1268. 
+1269.         .. versionchanged:: 2.2
+1270.             A generator will be converted to a streaming response.
+1271.             A list will be converted to a JSON response.
+1272. 
+1273.         .. versionchanged:: 1.1
+1274.             A dict will be converted to a JSON response.
+1275.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 18s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/sansio/app.py.**
+
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/sansio/app.py (lines 300-360)
+
+<details>
+<summary>61 lines</summary>
+
+```
+300.         if instance_path is None:
+301.             instance_path = self.auto_find_instance_path()
+302.         elif not os.path.isabs(instance_path):
+303.             raise ValueError(
+304.                 "If an instance path is provided it must be absolute."
+305.                 " A relative path was given instead."
+306.             )
+307. 
+308.         #: Holds the path to the instance folder.
+309.         #:
+310.         #: .. versionadded:: 0.8
+311.         self.instance_path = instance_path
+312. 
+313.         #: The configuration dictionary as :class:`Config`.  This behaves
+314.         #: exactly like a regular dictionary but supports additional methods
+315.         #: to load a config from files.
+316.         self.config = self.make_config(instance_relative_config)
+317. 
+318.         #: An instance of :attr:`aborter_class` created by
+319.         #: :meth:`make_aborter`. This is called by :func:`flask.abort`
+320.         #: to raise HTTP errors, and can be called directly as well.
+321.         #:
+322.         #: .. versionadded:: 2.2
+323.         #:     Moved from ``flask.abort``, which calls this object.
+324.         self.aborter = self.make_aborter()
+325. 
+326.         self.json: JSONProvider = self.json_provider_class(self)
+327.         """Provides access to JSON methods. Functions in ``flask.json``
+328.         will call methods on this provider when the application context
+329.         is active. Used for handling JSON requests and responses.
+330. 
+331.         An instance of :attr:`json_provider_class`. Can be customized by
+332.         changing that attribute on a subclass, or by assigning to this
+333.         attribute afterwards.
+334. 
+335.         The default, :class:`~flask.json.provider.DefaultJSONProvider`,
+336.         uses Python's built-in :mod:`json` library. A different provider
+337.         can use a different JSON library.
+338. 
+339.         .. versionadded:: 2.2
+340.         """
+341. 
+342.         #: A list of functions that are called by
+343.         #: :meth:`handle_url_build_error` when :meth:`.url_for` raises a
+344.         #: :exc:`~werkzeug.routing.BuildError`. Each function is called
+345.         #: with ``error``, ``endpoint`` and ``values``. If a function
+346.         #: returns ``None`` or raises a ``BuildError``, it is skipped.
+347.         #: Otherwise, its return value is returned by ``url_for``.
+348.         #:
+349.         #: .. versionadded:: 0.9
+350.         self.url_build_error_handlers: list[
+351.             t.Callable[[Exception, str, dict[str, t.Any]], str]
+352.         ] = []
+353. 
+354.         #: A list of functions that are called when the application context
+355.         #: is destroyed.  Since the application context is also torn down
+356.         #: if the request ends this is the place to store code that disconnects
+357.         #: from databases.
+358.         #:
+359.         #: .. versionadded:: 0.9
+360.         self.teardown_appcontext_funcs: list[ft.TeardownCallable] = []
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 25s</sub>
+
+### 💬 Copilot
+
+The JSON provider already intends compact output outside debug, so I’m checking whether the new logic accidentally treats the default `None` as “pretty” instead of “compact.”
+
+---
+
+<sub>⏱️ 25s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "def debug|@property\\s+def debug|debug =",
+  "path": "/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask",
+  "output_mode": "content",
+  "glob": "**/*.py",
+  "-n": true,
+  "head_limit": 50
+}
+```
+
+</details>
+
+<details>
+<summary>6 lines</summary>
+
+```
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/app.py:714:                self.debug = get_debug_flag()
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/app.py:718:            self.debug = bool(debug)
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/cli.py:369:            app.debug = get_debug_flag()
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/cli.py:973:    debug = get_debug_flag()
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/sansio/app.py:547:    def debug(self) -> bool:
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/sansio/app.py:560:    def debug(self, value: bool) -> None:
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 26s</sub>
+
+### ✅ `bash`
+
+**Reproduce JSON formatting behavior**
+
+$ cd /tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo && docker exec bugbash-b618eece bash -lc 'cd /repo && python3 - <<"PY"
+from flask import Flask, jsonify
+app = Flask(__name__)
+app.debug = False
+@app.get("/")
+def index():
+    return {"a":1,"b":2}
+with app.app_context():
+    print('debug', app.debug)
+    print('compact', app.json.compact)
+    print(app.json.response(a=1,b=2).get_data(as_text=True))
+PY'
+
+```
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+NameError: name 'debug' is not defined
+<exited with exit code 1>
+```
+
+
+---
+
+<sub>⏱️ 27s</sub>
+
+### ✅ `bash`
+
+**Run requested baseline test**
+
+$ cd /tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo && docker exec bugbash-b618eece bash -lc 'cd /repo && python3 -m pytest tests/test_basic.py::test_make_response_with_response_instance -xvs'
+
+<details>
+<summary>30 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: anyio-4.13.0
+collecting ... collected 1 item
+
+tests/test_basic.py::test_make_response_with_response_instance FAILED
+
+=================================== FAILURES ===================================
+__________________ test_make_response_with_response_instance ___________________
+
+app = <Flask 'flask_test'>
+req_ctx = <AppContext 123844810317328 of flask_test, GET 'http://localhost/'>
+
+    def test_make_response_with_response_instance(app, req_ctx):
+        rv = flask.make_response(flask.jsonify({"msg": "W00t"}), 400)
+        assert rv.status_code == 400
+>       assert rv.data == b'{"msg":"W00t"}\n'
+E       assert b'{\n  "msg": "W00t"\n}\n' == b'{"msg":"W00t"}\n'
+E         
+E         At index 1 diff: b'\n' != b'"'
+E         
+E         Full diff:
+E         - (b'{"msg":"W00t"}\n')
+E         + (b'{\n  "msg": "W00t"\n}\n')
+E         ?     ++++      +      ++
+
+tests/test_basic.py:1309: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_basic.py::test_make_response_with_response_instance - asser...
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.29s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 32s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/sansio/app.py.**
+
+/tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/sansio/app.py (lines 535-570)
+
+<details>
+<summary>36 lines</summary>
+
+```
+535.         template name. If no template name is given, returns `True`.
+536. 
+537.         .. versionchanged:: 2.2
+538.             Autoescaping is now enabled by default for ``.svg`` files.
+539. 
+540.         .. versionadded:: 0.5
+541.         """
+542.         if filename is None:
+543.             return True
+544.         return filename.endswith((".html", ".htm", ".xml", ".xhtml", ".svg"))
+545. 
+546.     @property
+547.     def debug(self) -> bool:
+548.         """Whether debug mode is enabled. When using ``flask run`` to start the
+549.         development server, an interactive debugger will be shown for unhandled
+550.         exceptions, and the server will be reloaded when code changes. This maps to the
+551.         :data:`DEBUG` config key. It may not behave as expected if set late.
+552. 
+553.         **Do not enable debug mode when deploying in production.**
+554. 
+555.         Default: ``False``
+556.         """
+557.         return self.config["DEBUG"]  # type: ignore[no-any-return]
+558. 
+559.     @debug.setter
+560.     def debug(self, value: bool) -> None:
+561.         self.config["DEBUG"] = value
+562. 
+563.         if self.config["TEMPLATES_AUTO_RELOAD"] is None:
+564.             self.jinja_env.auto_reload = value
+565. 
+566.     @setupmethod
+567.     def register_blueprint(self, blueprint: Blueprint, **options: t.Any) -> None:
+568.         """Register a :class:`~flask.Blueprint` on the application. Keyword
+569.         arguments passed to this method will override the defaults set on the
+570.         blueprint.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 33s</sub>
+
+### ✅ `bash`
+
+**Inspect provider behavior**
+
+$ cd /tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo && docker exec bugbash-b618eece bash -lc "cd /repo && python3 - <<'PY'
+from flask import Flask
+app = Flask(__name__)
+app.debug = False
+with app.app_context():
+    print('debug', app.debug)
+    print('compact', app.json.compact)
+    print(repr(app.json.response(msg='W00t').get_data(as_text=True)))
+PY"
+
+```
+debug False
+compact None
+'{\n  "msg": "W00t"\n}\n'
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 41s</sub>
+
+### 💬 Copilot
+
+I found the regression: `compact=None` is supposed to mean “compact unless debug is on,” but the current condition also treats `None` as falsy and forces pretty JSON every time. I’m applying the smallest fix in the JSON provider.
+
+---
+
+<sub>⏱️ 41s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py\n@@\n-        if (compact is None and self._app.debug) or not compact:\n+        if (compact is None and self._app.debug) or compact is False:\n             dump_args.setdefault(\"indent\", 2)\n         else:\n             dump_args.setdefault(\"separators\", (\",\", \":\"))\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo/src/flask/json/provider.py
+```
+
+
+---
+
+<sub>⏱️ 47s</sub>
+
+### ✅ `bash`
+
+**Run targeted regression test**
+
+$ cd /tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo && docker exec bugbash-b618eece bash -lc 'cd /repo && python3 -m pytest tests/test_basic.py::test_make_response_with_response_instance -xvs'
+
+<details>
+<summary>10 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: anyio-4.13.0
+collecting ... collected 1 item
+
+tests/test_basic.py::test_make_response_with_response_instance PASSED
+
+============================== 1 passed in 0.04s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 49s</sub>
+
+### ✅ `bash`
+
+**Run full test suite**
+
+$ cd /tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo && docker exec bugbash-b618eece bash -lc 'cd /repo && python3 -m pytest'
+
+<details>
+<summary>35 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0
+rootdir: /repo
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.13.0
+collected 492 items
+
+tests/test_appctx.py ...............                                     [  3%]
+tests/test_async.py ........                                             [  4%]
+tests/test_basic.py .................................................... [ 15%]
+........................................................................ [ 29%]
+........                                                                 [ 31%]
+tests/test_blueprints.py ............................................... [ 41%]
+.............                                                            [ 43%]
+tests/test_cli.py ...................................................... [ 54%]
+....                                                                     [ 55%]
+tests/test_config.py ...s...............                                 [ 59%]
+tests/test_converters.py ..                                              [ 59%]
+tests/test_helpers.py ...................................                [ 66%]
+tests/test_instance_config.py .......                                    [ 68%]
+tests/test_json.py ...............................                       [ 74%]
+tests/test_json_tag.py ..............                                    [ 77%]
+tests/test_logging.py ......                                             [ 78%]
+tests/test_regression.py .                                               [ 78%]
+tests/test_reqctx.py ...........                                         [ 81%]
+tests/test_request.py ...                                                [ 81%]
+tests/test_session_interface.py .                                        [ 81%]
+tests/test_signals.py .......                                            [ 83%]
+tests/test_subclassing.py .                                              [ 83%]
+tests/test_templating.py ................................                [ 90%]
+tests/test_testing.py .........................                          [ 95%]
+tests/test_user_error_handler.py .........                               [ 96%]
+tests/test_views.py ...............                                      [100%]
+
+======================== 491 passed, 1 skipped in 2.33s ========================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 46s</sub>
+
+### ✅ `bash`
+
+**Show final patch**
+
+$ cd /tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_gpt-5.4_g7ewa1rd/repo && git --no-pager diff
+
+<details>
+<summary>12 lines</summary>
+
+```diff
+diff --git a/src/flask/json/provider.py b/src/flask/json/provider.py
+index 3092e1a..1e936cf 100644
+--- a/src/flask/json/provider.py
++++ b/src/flask/json/provider.py
+@@ -213,7 +213,7 @@ class DefaultJSONProvider(JSONProvider):
+ 
+         compact = compact_override if compact_override is not None else self.compact
+ 
+-        if (compact is None and self._app.debug) or not compact:
++        if (compact is None and self._app.debug) or compact is False:
+             dump_args.setdefault("indent", 2)
+         else:
+             dump_args.setdefault("separators", (",", ":"))
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 53s</sub>
+
+### 💬 Copilot
+
+Fixed the regression in `src/flask/json/provider.py`: default JSON responses are compact again when `debug=False`.
+
+The root cause was the condition in `DefaultJSONProvider.response()`. `compact=None` is meant to mean “compact unless debug is enabled,” but the code also evaluated `not compact`, which treated `None` like `False` and forced pretty-printing in all non-debug cases. I changed that check to only pretty-print when `compact is False` or when `compact is None` **and** debug is on.
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>
