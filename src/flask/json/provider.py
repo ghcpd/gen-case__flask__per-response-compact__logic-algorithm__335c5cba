@@ -213,7 +213,7 @@ class DefaultJSONProvider(JSONProvider):
 
         compact = compact_override if compact_override is not None else self.compact
 
-        if (compact is None and self._app.debug) or not compact:
+        if (compact is None and self._app.debug) or compact is False:
             dump_args.setdefault("indent", 2)
         else:
             dump_args.setdefault("separators", (",", ":"))
