@@ -1,0 +1,60 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: pallets/flask
+- Local repo: /tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_goldeneye_5hupysat/repo  (read & edit files here)
+- Docker container: bugbash-749b1502  (test here, repo mounted at /repo)
+
+## Problem Statement
+### JSON responses are unexpectedly pretty-printed in production
+
+After upgrading Flask to the latest version, all of our API endpoints have started returning indented/pretty-printed JSON instead of the compact format we've been relying on.
+
+We have a REST API that returns JSON from various endpoints. Up until now, the responses came back as compact single-line JSON (no extra whitespace), which is what we expect in production. After the upgrade, every JSON response from our app is coming back with indentation and newlines, like it's in debug mode — but we're definitely not running in debug mode.
+
+This is causing problems for us in a couple of ways:
+
+1. Our response payload sizes have increased noticeably because of all the extra whitespace characters. For high-traffic endpoints this adds up.
+2. Some of our integration tests that compare raw response bodies are now failing because the formatting changed.
+3. A downstream service that does byte-level comparison of cached responses thinks everything has changed and is busting its cache constantly.
+
+We haven't changed any configuration on our end — same app setup, same deployment, just bumped the Flask version. We're running with `debug=False` and haven't set any special JSON-related config options.
+
+I initially thought maybe something changed in our WSGI server or a middleware was injecting something, but I stripped everything down to a minimal Flask app and it still happens. Even a simple route that returns a dict gets the indented treatment.
+
+Could this be related to some new default that changed? Or maybe a dependency update (Werkzeug?) changed how content types or response encoding works? I'm a bit lost on what could have caused this since we didn't change anything on our side.
+
+Environment:
+- Python 3.12
+- Flask (latest from main)
+- Ubuntu 22.04
+- Gunicorn 21.2.0
+
+## Setup (if needed)
+```bash
+docker exec bugbash-749b1502 bash -c "cd /repo && pip install -e '.[dev]'"
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_goldeneye_5hupysat/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-749b1502 bash -c "cd /repo && python3 -m pytest tests/test_basic.py::test_make_response_with_response_instance -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_goldeneye_5hupysat/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_goldeneye_5hupysat/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-749b1502 bash -c "cd /repo && python3 -m pytest tests/test_basic.py::test_make_response_with_response_instance -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__flask__per-response-compact__logic-algorithm__335c5cba_goldeneye_5hupysat/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
